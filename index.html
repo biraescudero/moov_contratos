@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moov Orçamento Studio — Desenhos OBJ/PDF &amp; Planilha de Custos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">M</div>
+      <div>
+        <h1>Moov Orçamento Studio</h1>
+        <p id="brandSubtitle">Desenhos Técnicos OBJ → PDF/DXF &amp; Planilha de Materiais e Custos</p>
+      </div>
+    </div>
+
+    <div class="project-bar">
+      <label class="field-inline">
+        <span>Cliente</span>
+        <input type="text" id="globalClientName" placeholder="Ex.: Cláudia e Marcelo" />
+      </label>
+      <label class="field-inline">
+        <span>Nº Serviço Cortecloud</span>
+        <input type="text" id="globalServiceNumber" placeholder="Ex.: 123456" />
+      </label>
+      <label class="field-inline">
+        <span>Data</span>
+        <input type="text" id="globalDate" />
+      </label>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" data-tab="tab-obj">1. Desenhos OBJ / ZIP → PDF &amp; DXF</button>
+    <button class="tab-btn" data-tab="tab-cost">2. Planilha de Materiais e Custos</button>
+    <button class="tab-btn" data-tab="tab-company">3. Dados da Marcenaria</button>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== ABA 1: OBJ / ZIP -> PDF & DXF ==================== -->
+    <section id="tab-obj" class="tab-panel active">
+      <div class="card dropzone" id="objDropzone">
+        <div class="dropzone-icon">📐</div>
+        <h3>Arraste aqui o arquivo <code>.zip</code> do projeto ou arquivos <code>.obj</code> / <code>.mtl</code></h3>
+        <p>Compatível com exportações do Cortecloud. Os arquivos <code>.mtl</code> são pareados automaticamente para cores e espessuras.</p>
+        <div class="btn-row">
+          <label class="btn btn-primary">
+            Selecionar ZIP ou OBJ/MTL
+            <input type="file" id="objFileInput" multiple accept=".zip,.obj,.mtl" hidden />
+          </label>
+          <button class="btn btn-outline" id="btnClearObj">Limpar Lista</button>
+        </div>
+      </div>
+
+      <div class="card toolbar-card" id="objToolbar" style="display:none;">
+        <div class="toolbar-left">
+          <label class="select-inline">
+            <span>Formato de Exportação:</span>
+            <select id="objExportFormat">
+              <option value="PDF_ONLY" selected>Somente PDF (A3 Vetorial)</option>
+              <option value="BOTH">PDF + DXF (CAD 1:1 mm)</option>
+              <option value="DXF_ONLY">Somente DXF</option>
+            </select>
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="objIncludeConsolidated" checked />
+            <span>Incluir PDF Consolidado (Projeto Completo)</span>
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-secondary" id="btnSendObjToCost">Enviar Materiais/Ferragens para Planilha →</button>
+          <button class="btn btn-primary" id="btnGenerateConsolidatedPDF">Gerar PDF Consolidado</button>
+          <button class="btn btn-success" id="btnDownloadAllZip">Baixar ZIP Completo</button>
+        </div>
+      </div>
+
+      <div id="objProgressBox" class="progress-box" style="display:none;">
+        <span id="objProgressText">Processando...</span>
+      </div>
+
+      <div class="card" id="objModulesCard" style="display:none;">
+        <div class="card-header">
+          <h3>Módulos Carregados (<span id="objModuleCount">0</span>)</h3>
+          <div class="btn-row">
+            <button class="btn btn-sm btn-outline" id="btnSelectAllObj">Marcar Todos</button>
+            <button class="btn btn-sm btn-outline" id="btnUnselectAllObj">Desmarcar Todos</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="chkAllObj" checked /></th>
+                <th>Módulo</th>
+                <th>Dimensões (L × P × A mm)</th>
+                <th>Peças</th>
+                <th>Materiais</th>
+                <th style="width:170px;">Ações Individuais</th>
+              </tr>
+            </thead>
+            <tbody id="objModulesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: PLANILHA DE MATERIAIS E CUSTOS ==================== -->
+    <section id="tab-cost" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Importar Planilha / Tabela</h3>
+          <p class="muted">Importe arquivos <code>.xlsx</code>, <code>.csv</code>, <code>.tsv</code> ou puxe chapas e ferragens dos OBJs carregados. Para arquivos <code>.xls</code> antigos, copie as linhas no Excel e cole ao lado.</p>
+          <div class="btn-row">
+            <label class="btn btn-primary">
+              Importar XLSX / CSV / TSV
+              <input type="file" id="costFileInput" accept=".xlsx,.csv,.tsv,.txt,.xls" hidden />
+            </label>
+            <button class="btn btn-secondary" id="btnImportFromObj">Puxar dos OBJs</button>
+            <button class="btn btn-outline" id="btnAddCostItem">+ Novo Item</button>
+          </div>
+          <div id="xlsxSheetPicker" class="sheet-picker" style="display:none;">
+            <label>Aba do Excel:</label>
+            <select id="xlsxSheetSelect"></select>
+            <button class="btn btn-sm btn-primary" id="btnApplyXlsxSheet">Importar Aba</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Colar do Excel / Cortecloud (Ctrl+V)</h3>
+          <textarea id="pasteTableInput" rows="3" placeholder="Cole aqui linhas copiadas do Excel, Google Sheets ou tabela do navegador..."></textarea>
+          <div class="btn-row" style="margin-top:8px;">
+            <select id="pasteMode">
+              <option value="append">Acrescentar à planilha atual</option>
+              <option value="replace">Substituir planilha atual</option>
+            </select>
+            <button class="btn btn-primary" id="btnParsePasted">Importar Texto Colado</button>
+            <button class="btn btn-outline" id="btnClearCostItems">Limpar Itens</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cost-layout">
+        <div class="card cost-table-card">
+          <div class="card-header">
+            <h3>Itens de Materiais, Ferragens e Serviços (<span id="costItemCount">0</span>)</h3>
+            <div class="btn-row">
+              <button class="btn btn-sm btn-outline" id="btnSaveCatalog" title="Salva os preços unitários atuais por descrição para reutilizar em futuros orçamentos">Salvar Preços no Catálogo</button>
+              <button class="btn btn-sm btn-outline" id="btnApplyCatalog" title="Preenche preços zerados usando o catálogo salvo">Aplicar Catálogo</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table editable-table">
+              <thead>
+                <tr>
+                  <th style="width:32px;">#</th>
+                  <th style="width:145px;">Categoria</th>
+                  <th>Descrição</th>
+                  <th style="width:72px;">Qtd</th>
+                  <th style="width:58px;">Unid.</th>
+                  <th style="width:92px;">Unit. (R$)</th>
+                  <th style="width:96px;">Total</th>
+                  <th style="width:120px;">Fornecedor</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody id="costItemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="card cost-summary-card">
+          <h3>Fechamento Financeiro</h3>
+          <div id="categoryBreakdown" class="breakdown-list"></div>
+
+          <div class="summary-inputs">
+            <label>
+              <span>Central — Chapas MDF/Fitas (extra R$)</span>
+              <input type="number" step="0.01" id="inputCentralMat" value="0" />
+            </label>
+            <label>
+              <span>Central — Corte/Usinagem/Fitagem (extra R$)</span>
+              <input type="number" step="0.01" id="inputCentralServ" value="0" />
+            </label>
+            <label>
+              <span>Frete / Transporte (R$)</span>
+              <input type="number" step="0.01" id="inputFrete" value="0" />
+            </label>
+            <label>
+              <span>Mão de Obra / Montagem (R$)</span>
+              <input type="number" step="0.01" id="inputMaoDeObra" value="0" />
+            </label>
+            <div class="grid-2-compact">
+              <label>
+                <span>Markup (%)</span>
+                <input type="number" step="0.1" id="inputMarkup" value="0" />
+              </label>
+              <label>
+                <span>Impostos (%)</span>
+                <input type="number" step="0.1" id="inputImpostos" value="0" />
+              </label>
+            </div>
+            <label>
+              <span>Desconto (R$)</span>
+              <input type="number" step="0.01" id="inputDesconto" value="0" />
+            </label>
+            <label>
+              <span>Observações</span>
+              <textarea id="inputObservacoes" rows="3" placeholder="Observações livres do orçamento..."></textarea>
+            </label>
+          </div>
+
+          <div class="total-box">
+            <div><span>Custo Total</span><strong id="lblCustoTotal">R$ 0,00</strong></div>
+            <div class="grand-total"><span>TOTAL GERAL</span><strong id="lblTotalGeral">R$ 0,00</strong></div>
+          </div>
+
+          <div class="export-stack">
+            <button class="btn btn-primary" id="btnExportCostPDF">Gerar PDF da Planilha</button>
+            <button class="btn btn-success" id="btnExportCostXLSX">Exportar Excel (.xlsx)</button>
+            <button class="btn btn-outline" id="btnExportCostCSV">Exportar CSV (Excel BR)</button>
+            <div class="grid-2-compact">
+              <button class="btn btn-sm btn-outline" id="btnSaveProjectJSON">Salvar Projeto</button>
+              <label class="btn btn-sm btn-outline" style="text-align:center;">
+                Abrir Projeto
+                <input type="file" id="projectJSONInput" accept=".json" hidden />
+              </label>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: DADOS DA MARCENARIA ==================== -->
+    <section id="tab-company" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3>Dados da Marcenaria (Gravados Localmente)</h3>
+          <div class="btn-row">
+            <button class="btn btn-sm btn-outline" id="btnExportCompanyJSON">Exportar Perfil</button>
+            <label class="btn btn-sm btn-outline">
+              Importar Perfil
+              <input type="file" id="companyJSONInput" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label><span>Nome Fantasia</span><input type="text" id="compNomeFantasia" /></label>
+          <label><span>Razão Social</span><input type="text" id="compRazaoSocial" /></label>
+          <label><span>CNPJ</span><input type="text" id="compCnpj" /></label>
+          <label><span>Site</span><input type="text" id="compSite" /></label>
+          <label><span>Instagram</span><input type="text" id="compInstagram" /></label>
+          <label><span>WhatsApp</span><input type="text" id="compWhatsapp" /></label>
+          <label><span>E-mail</span><input type="text" id="compEmail" /></label>
+          <label><span>CEP</span><input type="text" id="compCep" /></label>
+          <label class="span-2"><span>Logradouro (Rua/Av.)</span><input type="text" id="compLogradouro" /></label>
+          <label><span>Número</span><input type="text" id="compNumero" /></label>
+          <label><span>Complemento</span><input type="text" id="compComplemento" /></label>
+          <label><span>Bairro</span><input type="text" id="compBairro" /></label>
+          <label><span>Cidade</span><input type="text" id="compCidade" /></label>
+          <label><span>UF</span><input type="text" id="compUf" maxlength="2" /></label>
+        </div>
+        <div class="btn-row" style="margin-top:16px;">
+          <button class="btn btn-primary" id="btnSaveCompany">Salvar Dados da Marcenaria</button>
+          <span id="companySaveStatus" class="muted"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="lib/jszip.min.js"></script>
+  <script src="lib/technical-drawing.js"></script>
+  <script src="lib/spreadsheet-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
